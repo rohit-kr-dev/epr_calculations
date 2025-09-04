@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Edit Data Entry</title>
+    <style>
+        table, th, td {
+            border: 1px solid black;
+            border-collapse: collapse;
+            padding: 6px;
+        }
+        th {
+            background-color: #f2f2f2;
+        }
+        input {
+            width: 80px;
+            text-align: right;
+        }
+        .button {
+            background-color: #4CAF50;
+            color: white;
+            padding: 10px 20px;
+            text-decoration: none;
+            border-radius: 3px;
+            border: none;
+            cursor: pointer;
+        }
+        .button:hover {
+            background-color: #45a049;
+        }
+    </style>
+</head>
+<body>
+    <h1>Edit Data Entry</h1>
+    
+    <form method="POST" action="{{ url_for('update_entry', entry_id=entry_id) }}">
+        <div id="editTable">
+            <table>
+                <tr>
+                    <th>Category</th>
+                    {% for year in years %}
+                    <th>{{ year }}</th>
+                    {% endfor %}
+                </tr>
+                {% for category in categories %}
+                <tr>
+                    <td>Category {{ category }}</td>
+                    {% for year in years %}
+                    <td>
+                        <input type="number" 
+                               name="c{{ category }}_y{{ year.replace('-', '_') }}" 
+                               value="{{ table_data.get('c' + category|string + '_y' + year.replace('-', '_'), 0) }}" 
+                               step="any">
+                    </td>
+                    {% endfor %}
+                </tr>
+                {% endfor %}
+            </table>
+        </div>
+        
+        <br>
+        <button type="submit" class="button">Update Data</button>
+        <a href="{{ url_for('history') }}" class="button" style="background-color: #f44336;">Cancel</a>
+    </form>
+</body>
+</html>

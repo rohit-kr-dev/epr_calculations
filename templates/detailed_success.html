@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Detailed Data Stored</title>
+    <style>
+        table, th, td {
+            border: 1px solid black;
+            border-collapse: collapse;
+            padding: 6px;
+        }
+        th {
+            background-color: #f2f2f2;
+        }
+        .buyer-details {
+            font-size: 12px;
+            text-align: left;
+        }
+        .button {
+            background-color: #4CAF50;
+            color: white;
+            padding: 10px 20px;
+            text-decoration: none;
+            border-radius: 3px;
+            border: none;
+            cursor: pointer;
+        }
+        .button:hover {
+            background-color: #45a049;
+        }
+    </style>
+</head>
+<body>
+    <h1>Detailed Data Stored Successfully</h1>
+    <h3>Stored Detailed Buyer Information:</h3>
+    <table>
+        <tr>
+            <th>Category</th>
+            {% for year in years %}
+            <th>{{ year }}</th>
+            {% endfor %}
+        </tr>
+        {% for category in categories %}
+        <tr>
+            <td>Category {{ category }}</td>
+            {% for year in years %}
+            <td>
+                <div class="buyer-details">
+                    <div><strong>Registered:</strong> {{ detailed_data.get('c' + category|string + '_y' + year.replace('-', '_') + '_reg', 0) }}</div>
+                    <div><strong>Micro/Small:</strong> {{ detailed_data.get('c' + category|string + '_y' + year.replace('-', '_') + '_micro', 0) }}</div>
+                    <div><strong>Unregistered:</strong> {{ detailed_data.get('c' + category|string + '_y' + year.replace('-', '_') + '_unreg', 0) }}</div>
+                </div>
+            </td>
+            {% endfor %}
+        </tr>
+        {% endfor %}
+    </table>
+    
+    <br>
+    <a href="{{ url_for('epr_liability', categories=categories|join(','), years=years|join(',')) }}" class="button" style="background-color: #FF9800;">Next - Calculate EPR Liability</a>
+    <a href="{{ url_for('history') }}" class="button">View History</a>
+    <a href="{{ url_for('index') }}" class="button" style="background-color: #2196F3;">Create New Entry</a>
+</body>
+</html>

@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>EPR Liability Calculation</title>
+    <style>
+        table, th, td {
+            border: 1px solid black;
+            border-collapse: collapse;
+            padding: 6px;
+        }
+        th {
+            background-color: #f2f2f2;
+        }
+        input {
+            width: 80px;
+            text-align: right;
+            margin: 2px;
+        }
+        .button {
+            background-color: #4CAF50;
+            color: white;
+            padding: 10px 20px;
+            text-decoration: none;
+            border-radius: 3px;
+            border: none;
+            cursor: pointer;
+        }
+        .button:hover {
+            background-color: #45a049;
+        }
+        .section {
+            margin-bottom: 30px;
+        }
+        .section h2 {
+            color: #333;
+            border-bottom: 2px solid #FF9800;
+            padding-bottom: 5px;
+        }
+        .buyer-info {
+            font-size: 12px;
+            text-align: left;
+            margin-bottom: 5px;
+        }
+        .rate-input {
+            width: 100px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <h1>EPR Liability Calculation</h1>
+    
+    <div class="section">
+        <h2>Buyer Information Summary</h2>
+        <p>This shows the detailed buyer data that will be used for EPR calculation:</p>
+        <table>
+            <tr>
+                <th>Category</th>
+                {% for year in years %}
+                <th>{{ year }}</th>
+                {% endfor %}
+            </tr>
+            {% for category in categories %}
+            <tr>
+                <td>Category {{ category }}</td>
+                {% for year in years %}
+                <td>
+                    <div class="buyer-info">
+                        <div><strong>Registered:</strong> {{ detailed_data.get('c' + category|string + '_y' + year.replace('-', '_') + '_reg', 0) }}</div>
+                        <div><strong>Micro/Small:</strong> {{ detailed_data.get('c' + category|string + '_y' + year.replace('-', '_') + '_micro', 0) }}</div>
+                        <div><strong>Unregistered:</strong> {{ detailed_data.get('c' + category|string + '_y' + year.replace('-', '_') + '_unreg', 0) }}</div>
+                    </div>
+                </td>
+                {% endfor %}
+            </tr>
+            {% endfor %}
+        </table>
+    </div>
+    
+    <div class="section">
+        <h2>EPR Liability (Auto preview at default rate)</h2>
+        <p>Preview below uses the default rate ({{ default_rate }}). You can override and recalculate.</p>
+        
+        {% if preview_calcs %}
+        <table>
+            <tr>
+                <th>Category</th>
+                {% for year in years %}
+                <th>{{ year }}</th>
+                {% endfor %}
+            </tr>
+            {% for category in categories %}
+            <tr>
+                <td>Category {{ category }}</td>
+                {% for year in years %}
+                {% set year_key = year.replace('-', '_') %}
+                {% set calc_key = category|string + '_' + year_key %}
+                {% set calc = preview_calcs.get(calc_key, {}) %}
+                <td>
+                    <div class="buyer-info">
+                        <div><strong>Basic sellers:</strong> {{ calc.get('basic_sellers', 0) }}</div>
+                        <div><strong>Registered buyers:</strong> {{ calc.get('registered_buyers', 0) }}</div>
+                        <div><strong>Liable qty:</strong> {{ calc.get('liable_qty', 0) }}</div>
+                        <div><strong>Rate:</strong> ₹{{ "%.2f"|format(calc.get('epr_rate', 0)) }}</div>
+                        <div style="border-top: 1px solid #ccc; margin-top: 5px; padding-top: 5px; font-weight: bold;">
+                            <strong>Total liability:</strong> ₹{{ "%.2f"|format(calc.get('total_liability', 0)) }}</div>
+                    </div>
+                </td>
+                {% endfor %}
+            </tr>
+            {% endfor %}
+        </table>
+        <div style="margin-top:10px; font-weight:bold;">Preview total: ₹{{ "%.2f"|format(preview_total or 0) }}</div>
+        {% endif %}
+
+        <h3 style="margin-top:20px;">Override rates and calculate</h3>
+        <form id="eprForm" method="POST" action="{{ url_for('calculate_epr') }}">
+            <input type="hidden" name="categories" value="{{ categories|join(',') }}">
+            <input type="hidden" name="years" value="{{ years|join(',') }}">
+            
+            <table>
+                <tr>
+                    <th>Category</th>
+                    {% for year in years %}
+                    <th>{{ year }} EPR Rate</th>
+                    {% endfor %}
+                </tr>
+                {% for category in categories %}
+                <tr>
+                    <td>Category {{ category }}</td>
+                    {% for year in years %}
+                    <td>
+                        <input type="number" 
+                               name="rate_{{ category }}_{{ year.replace('-', '_') }}" 
+                               placeholder="Rate" 
+                               step="0.01" 
+                               min="0"
+                               class="rate-input"
+                               value="{{ default_rate }}">
+                    </td>
+                    {% endfor %}
+                </tr>
+                {% endfor %}
+            </table>
+            
+            <br>
+            <button type="submit" class="button">Calculate EPR Liability</button>
+            <a href="{{ url_for('history') }}" class="button" style="background-color: #f44336;">Back to History</a>
+        </form>
+    </div>
+
+    <script>
+    // Auto-submit to calculate immediately using current rule (no manual rates needed)
+    document.addEventListener('DOMContentLoaded', function () {
+        var form = document.getElementById('eprForm');
+        if (form) {
+            form.submit();
+        }
+    });
+    </script>
+</body>
+</html>

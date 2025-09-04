@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>EPR Calculator</title>
+    <style>
+        table, th, td {
+            border: 1px solid black;
+            border-collapse: collapse;
+            padding: 6px;
+        }
+        th {
+            background-color: #f2f2f2;
+        }
+        input {
+            width: 80px;
+            text-align: right;
+        }
+    </style>
+    <script>
+        function generateTable() {
+            let categories = parseInt(document.getElementById("numCategories").value);
+            let years = parseInt(document.getElementById("numYears").value);
+
+            let table = "<table><tr><th>Purchase</th>";
+
+            // Year headers with proper financial year format
+            for (let y = 0; y < years; y++) {
+                let fyStart = 2024 - y; // Example auto year decrement
+                let fyEnd = fyStart + 1;
+                table += `<th>${fyStart}-${fyEnd}</th>`;
+            }
+            table += "</tr>";
+
+            // Categories
+            for (let i = 1; i <= categories; i++) {
+                table += `<tr><td>Category ${i}</td>`;
+                for (let y = 0; y < years; y++) {
+                    let fyStart = 2024 - y;
+                    let fyEnd = fyStart + 1;
+                    table += `<td><input type="number" name="c${i}_y${fyStart}_${fyEnd}" step="any"></td>`;
+                }
+                table += "</tr>";
+            }
+            table += "</table>";
+
+            document.getElementById("dynamicTable").innerHTML = table;
+        }
+    </script>
+</head>
+<body>
+    <h1>EPR Calculator</h1>
+
+    <form method="POST">
+        <label>Number of Categories:</label>
+        <input type="number" id="numCategories" value="4" min="1">
+        <label>Number of Years:</label>
+        <input type="number" id="numYears" value="2" min="1">
+        <button type="button" onclick="generateTable()">Generate Table</button>
+
+        <div id="dynamicTable"></div>
+        <br>
+        <button type="submit">Store Data</button>
+    </form>
+
+    {% if data_stored %}
+    <h2>Data Stored Successfully</h2>
+    <h3>Stored Data:</h3>
+    <table>
+        <tr>
+            <th>Category</th>
+            {% for year in years %}
+            <th>{{ year }}</th>
+            {% endfor %}
+        </tr>
+        {% for category in categories %}
+        <tr>
+            <td>Category {{ category }}</td>
+            {% for year in years %}
+            <td>{{ table_data.get('c' + category|string + '_y' + year.replace('-', '_'), 0) }}</td>
+            {% endfor %}
+        </tr>
+        {% endfor %}
+    </table>
+    <br>
+    <a href="{{ url_for('detailed_entry', categories=categories|join(','), years=years|join(',')) }}" style="background-color: #2196F3; color: white; padding: 10px 20px; text-decoration: none; border-radius: 3px; display: inline-block;">Next - Enter Buyer Details</a>
+    <br>
+    <a href="{{ url_for('history') }}">View History</a>
+    {% endif %}
+</body>
+</html>

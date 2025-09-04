@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Detailed Buyer Entry</title>
+    <style>
+        table, th, td {
+            border: 1px solid black;
+            border-collapse: collapse;
+            padding: 6px;
+        }
+        th {
+            background-color: #f2f2f2;
+        }
+        input {
+            width: 60px;
+            text-align: right;
+            margin: 2px;
+        }
+        .buyer-inputs {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+        .button {
+            background-color: #4CAF50;
+            color: white;
+            padding: 10px 20px;
+            text-decoration: none;
+            border-radius: 3px;
+            border: none;
+            cursor: pointer;
+        }
+        .button:hover {
+            background-color: #45a049;
+        }
+        .section {
+            margin-bottom: 30px;
+        }
+        .section h2 {
+            color: #333;
+            border-bottom: 2px solid #4CAF50;
+            padding-bottom: 5px;
+        }
+        .error {
+            color: red;
+            font-size: 12px;
+            margin-top: 2px;
+        }
+        .valid {
+            color: green;
+            font-size: 12px;
+            margin-top: 2px;
+        }
+        .cell-container {
+            position: relative;
+        }
+    </style>
+    <script>
+        let __skipValidation = false;
+        // Store expected totals for validation
+        const expectedTotals = {
+            {% for category in categories %}
+                {% for year in years %}
+                    '{{ category }}_{{ year.replace('-', '_') }}': {{ basic_data.get('c' + category|string + '_y' + year.replace('-', '_'), 0) }},
+                {% endfor %}
+            {% endfor %}
+        };
+        
+        function validateCell(category, year) {
+            const yearKey = year.replace('-', '_');
+            const typeSelect = document.querySelector(`select[name="c${category}_y${yearKey}_type"]`);
+            const valueInput = document.querySelector(`input[name="c${category}_y${yearKey}_value"]`);
+            const expectedTotal = expectedTotals[`${category}_${yearKey}`] || 0;
+            if (!typeSelect || !valueInput) return true;
+
+            const selValue = parseFloat(valueInput.value) || 0;
+
+            let errorElement = document.getElementById(`error_${category}_${yearKey}`);
+            if (!errorElement) {
+                errorElement = document.createElement('div');
+                errorElement.id = `error_${category}_${yearKey}`;
+                valueInput.parentNode.appendChild(errorElement);
+            }
+
+            if (typeSelect.value && selValue <= expectedTotal) {
+                errorElement.className = 'valid';
+                errorElement.textContent = `✓ ${selValue} / ${expectedTotal}`;
+                return true;
+            } else {
+                errorElement.className = 'error';
+                errorElement.textContent = `✗ ${selValue} exceeds ${expectedTotal} or type not selected`;
+                return false;
+            }
+        }
+        
+        function validateAllCells() {
+            let allValid = true;
+            {% for category in categories %}
+                {% for year in years %}
+                    if (!validateCell({{ category }}, '{{ year }}')) {
+                        allValid = false;
+                    }
+                {% endfor %}
+            {% endfor %}
+            return allValid;
+        }
+        
+        // Add event listeners to new select/value inputs and validate on submit
+        document.addEventListener('DOMContentLoaded', function() {
+            {% for category in categories %}
+                {% for year in years %}
+                    (function(cat, yr){
+                        const yk = '{{ year.replace('-', '_') }}';
+                        const typeSelect = document.querySelector(`select[name="c${cat}_y${yk}_type"]`);
+                        const valueInput = document.querySelector(`input[name="c${cat}_y${yk}_value"]`);
+                        if (typeSelect) typeSelect.addEventListener('change', function(){ validateCell(cat, '{{ year }}'); });
+                        if (valueInput) valueInput.addEventListener('input', function(){ validateCell(cat, '{{ year }}'); });
+                    })({{ category }}, '{{ year }}');
+                {% endfor %}
+            {% endfor %}
+
+            const formEl = document.getElementById('detailedForm') || document.querySelector('form');
+            formEl.addEventListener('submit', function(e) {
+                if (!validateAllCells()) {
+                    e.preventDefault();
+                    alert('Please ensure each selected value is not greater than the basic amount and a type is chosen.');
+                } else {
+                    const submitBtn = document.querySelector('button[type="submit"]');
+                    submitBtn.textContent = 'Storing Data...';
+                    submitBtn.disabled = true;
+                }
+            });
+        });
+    </script>
+</head>
+<body>
+    <h1>Detailed Buyer Information</h1>
+    
+    <!-- Debug info -->
+    <div style="background-color: #e7f3ff; border: 1px solid #2196F3; padding: 10px; margin: 10px 0; border-radius: 4px;">
+        <strong>DEBUG INFO:</strong><br>
+        data_stored = {{ data_stored }}<br>
+        categories = {{ categories }}<br>
+        years = {{ years }}<br>
+        basic_data = {{ basic_data }}<br>
+        detailed_data = {{ detailed_data }}
+    </div>
+    
+    <div class="section">
+        <h2>Previously Stored Data</h2>
+        <p>This is the basic data you entered in the first step:</p>
+        <table>
+            <tr>
+                <th>Category</th>
+                {% for year in years %}
+                <th>{{ year }}</th>
+                {% endfor %}
+            </tr>
+            {% for category in categories %}
+            <tr>
+                <td>Category {{ category }}</td>
+                {% for year in years %}
+                <td>{{ basic_data.get('c' + category|string + '_y' + year.replace('-', '_'), 0) }}</td>
+                {% endfor %}
+            </tr>
+            {% endfor %}
+        </table>
+    </div>
+    
+    <div class="section">
+        <h2>Enter Detailed Buyer Information</h2>
+        <p>Please enter the detailed buyer information for each category and year:</p>
+        <p><strong>Note:</strong> The sum of Registered + Micro/Small + Unregistered must equal the amount shown in the table above for each category-year combination.</p>
+        
+        {% if errors %}
+        <div style="background-color: #ffebee; border: 1px solid #f44336; padding: 10px; margin: 10px 0; border-radius: 4px;">
+            <h4 style="color: #d32f2f; margin: 0 0 10px 0;">Validation Errors:</h4>
+            <ul style="margin: 0; color: #d32f2f;">
+                {% for error in errors %}
+                <li>{{ error }}</li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endif %}
+        
+        <form id="detailedForm" method="POST">
+        <input type="hidden" name="categories" value="{{ categories|join(',') }}">
+        <input type="hidden" name="years" value="{{ years|join(',') }}">
+        
+        <div id="detailedTable">
+            <table>
+                <tr>
+                    <th>Category</th>
+                    {% for year in years %}
+                    <th>{{ year }}</th>
+                    {% endfor %}
+                </tr>
+                {% for category in categories %}
+                <tr>
+                    <td>Category {{ category }}</td>
+                    {% for year in years %}
+                    <td>
+                        <div class="buyer-inputs">
+                            <select name="c{{ category }}_y{{ year.replace('-', '_') }}_type">
+                                <option value="">Select type</option>
+                                <option value="reg">Registered</option>
+                                <option value="micro">Micro/Small</option>
+                                <option value="unreg">Unregistered</option>
+                            </select>
+                            <input type="number" 
+                                   name="c{{ category }}_y{{ year.replace('-', '_') }}_value" 
+                                   placeholder="Value" 
+                                   step="any">
+                        </div>
+                    </td>
+                    {% endfor %}
+                </tr>
+                {% endfor %}
+            </table>
+        </div>
+        
+        <br>
+        <button type="submit" class="button">Store Detailed Data</button>
+        <a href="{{ url_for('index') }}" class="button" style="background-color: #f44336;">Back to Main</a>
+        </form>
+        
+        {% if data_stored %}
+        <div class="section" style="background-color: #d4edda; border: 1px solid #c3e6cb; padding: 15px; margin-top: 20px; border-radius: 5px;">
+            <h3 style="color: #155724; margin-top: 0;">✅ Detailed Data Stored Successfully!</h3>
+            <p style="color: #155724; margin-bottom: 15px;">Your detailed buyer information has been saved. You can now proceed to calculate EPR liability.</p>
+            <a href="{{ url_for('epr_liability', categories=categories|join(','), years=years|join(',')) }}" class="button" style="background-color: #FF9800;">Next - Calculate EPR Liability</a>
+        </div>
+        {% endif %}
+    </div>
+</body>
+</html>
